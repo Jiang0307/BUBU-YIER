@@ -1,0 +1,64 @@
+<!doctype html>
+
+<html lang="zh-TW">
+	<head>
+		<meta charset="UTF-8" />
+
+		<meta name="viewport" content="width=device-width, initial-scale=1.0" />
+
+		<title>一二和布布打字 · BUBU_YIER</title>
+	</head>
+
+	<body>
+		<main class="bear-app">
+			<header class="scene-header">
+				<h1>一二和布布敲鍵盤</h1>
+
+				<fieldset id="characters">
+					<legend class="visually-hidden">選擇角色</legend>
+
+					<label>
+						<input
+							type="radio"
+							name="character"
+							value="一二"
+							checked
+						/>
+						<span>一二</span>
+					</label>
+
+					<label>
+						<input type="radio" name="character" value="布布" />
+						<span>布布</span>
+					</label>
+				</fieldset>
+
+				<label class="projection-setting">
+					<input id="pet-key-projection" type="checkbox" />
+					按鍵投影
+				</label>
+			</header>
+
+			<div class="scene-stage">
+				<canvas
+					id="bear-scene"
+					width="600"
+					height="500"
+					role="img"
+					aria-label="一二坐在鍵盤和滑鼠前"
+				>
+					一二和布布的動畫需要瀏覽器支援 Canvas。
+				</canvas>
+				<div id="key-projections" aria-hidden="true"></div>
+			</div>
+
+			<p class="bear-hint">
+				移動滑鼠、敲鍵盤、點按鍵帽，按住頭頂揉一揉，或按住左臉頰捏一捏
+			</p>
+
+			<p id="press-status" class="visually-hidden" role="status"></p>
+		</main>
+
+		<script type="module" src="/src/main.ts"></script>
+	</body>
+</html>

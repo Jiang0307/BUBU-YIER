@@ -1,0 +1,27 @@
+{
+	"app": {
+		"trayIcon": {
+			"id": "pet-tray",
+			"iconPath": "icons/yier-tray.png",
+			"tooltip": "一二和布布",
+			"showMenuOnLeftClick": false
+		}
+	},
+	"bundle": {
+		"targets": ["nsis"],
+		"windows": {
+			"allowDowngrades": true,
+			"webviewInstallMode": {
+				"type": "downloadBootstrapper",
+				"silent": true
+			},
+			"nsis": {
+				"installMode": "currentUser",
+				"languages": ["TradChinese", "English"],
+				"compression": "lzma",
+				"installerIcon": "icons/icon.ico",
+				"uninstallerIcon": "icons/icon.ico"
+			}
+		}
+	}
+}

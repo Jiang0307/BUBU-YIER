@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+  <key>NSInputMonitoringUsageDescription</key>
+  <string>一二和布布需要「输入监控」权限，以便在后台实时同步你的敲键盘与移动鼠标动画。所有输入仅在本机内存用于驱动画面，不会记录或上传。</string>
+</dict>
+</plist>
