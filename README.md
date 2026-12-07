@@ -122,7 +122,7 @@
 
 | 待機階段 | 觸發條件 | 演出動作 |
 | --- | --- | --- |
-| **短待機小憩** | 閒置 25–45 秒（35% 機率，3 分鐘冷卻） | 随机播放 **☕ 喝熱茶**、**🧋 喝珍珠奶茶**、**🙌 伸懶腰**、**🎵 吹口哨**、**🎀 補妝** 或 **挖鼻屎**。補妝僅一二可觸發，挖鼻屎僅布布可觸發，吹口哨的抽選權重是其他單一短待機動作的一半 |
+| **短待機小憩** | 閒置 25–45 秒（35% 機率，3 分鐘冷卻） | 隨機播放 **☕ 喝熱茶**、**🧋 喝珍珠奶茶**、**🙌 伸懶腰**、**🎵 吹口哨**、**🎀 補妝** 或 **挖鼻屎**。補妝僅一二可觸發，挖鼻屎僅布布可觸發，吹口哨的抽選權重是其他單一短待機動作的一半 |
 | **長待機摸魚** | 一般時段連續無操作滿 2 分鐘 | 自動輪換 **🐟 辦公椅摸魚** 與 **📱 偷偷滑手機** |
 | **深夜 / 深度打盹** | 深夜 `23:00–05:00` 滿 2 分鐘，或任意時段滿 8 分鐘 | 進入 **💤 趴桌打瞌睡**（飄 Zzz），任意鍵鼠輸入即刻驚醒回工位 |
 
@@ -178,3 +178,55 @@ npm run tauri:dev
 
 # 或：僅在瀏覽器中快速預覽（與桌面開發模式共用 1420 連接埠）
 npm run dev
+```
+
+### 打包 macOS 應用程式與 DMG 安裝映像檔
+
+在 macOS 上執行：
+
+```bash
+npm run tauri:build
+```
+
+建置完成後，會在以下路徑產生 macOS 應用程式套件與 DMG 安裝映像檔：
+
+```text
+src-tauri/target/release/bundle/macos/BUBU_YIER.app
+src-tauri/target/release/bundle/dmg/YIERBUBU_<版本>_<架構>.dmg
+```
+
+其中 `<架構>` 在 Apple Silicon 上為 `aarch64`，在 Intel Mac 上為 `x64`。
+
+- 將 `BUBU_YIER.app` 拖入「應用程式」資料夾即可使用。
+- 首次開啟背景全域鍵鼠同步時，請從選單列或右鍵點擊桌寵開啟「設定…」，在「全域鍵鼠同步」中點擊「請求授權」，並在系統設定的 **隱私權與安全性 → 輸入監控** 中允許 `BUBU_YIER`（如系統提示請重新開啟應用程式）。
+- 本機建置使用臨時（ad-hoc）簽章且未經 Apple 公證，適合在本機使用；直接發佈給其他 Mac 會被 Gatekeeper 阻擋。
+- 臨時簽章下，每次重新建置或升級後「輸入監控」授權都會失效：請在系統設定中移除舊的 `BUBU_YIER` 項目後重新授權，或執行 `tccutil reset ListenEvent local.BUBU_YIER.desktop`。
+
+### 打包 Windows 標準安裝程式
+
+```bash
+npm run tauri:build
+```
+
+建置完成後，會在以下路徑產生標準 **NSIS 安裝檔**：
+
+```text
+src-tauri/target/release/bundle/nsis/YIERBUBU_<版本>_x64-setup.exe
+```
+
+<details>
+<summary>📦 <b>安裝、解除安裝與跨版本覆蓋升級說明</b></summary>
+
+<br />
+
+- 安裝檔會將程式安裝至獨立目錄，自動建立捷徑，並在 Windows「已安裝的應用程式」中註冊標準解除安裝項目。
+- 後續版本升級只需更新版本號並重新執行 `npm run tauri:build`，直接執行新版安裝程式即可**覆蓋升級並完整保留使用者設定**（`%APPDATA%\local.BUBU_YIER.app\desktop.json`）。
+- 如需驗證前端 TypeScript 與 Vite 建置產物，可單獨執行 `npm run build`。
+
+</details>
+
+---
+
+## 📄 授權條款
+
+本專案基於 [MIT License](./LICENSE) 開源釋出。
