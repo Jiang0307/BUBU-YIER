@@ -3,6 +3,25 @@
 version = 4
 
 [[package]]
+name = "BUBU-YIER"
+version = "0.1.0"
+dependencies = [
+ "cc",
+ "libc",
+ "objc2-core-foundation",
+ "objc2-core-graphics",
+ "serde",
+ "serde_json",
+ "tao",
+ "tauri",
+ "tauri-build",
+ "tauri-plugin-autostart",
+ "tauri-plugin-single-instance",
+ "tokio",
+ "windows",
+]
+
+[[package]]
 name = "adler2"
 version = "2.0.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -4959,25 +4978,6 @@ dependencies = [
  "libc",
  "once_cell",
  "pkg-config",
-]
-
-[[package]]
-name = "BUBU_YIER"
-version = "0.1.0"
-dependencies = [
- "cc",
- "libc",
- "objc2-core-foundation",
- "objc2-core-graphics",
- "serde",
- "serde_json",
- "tao",
- "tauri",
- "tauri-build",
- "tauri-plugin-autostart",
- "tauri-plugin-single-instance",
- "tokio",
- "windows",
 ]
 
 [[package]]

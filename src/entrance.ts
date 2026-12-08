@@ -25,7 +25,7 @@ import {
 	smoothStep,
 } from "./drawUtils";
 
-// 還原 681.gif（一二）與 682.gif（布布）的 24 幀「粗現」節奏（0–2300ms），
+// 還原 681.gif（一二）與 682.gif（布布）的 24 幀「出現」節奏（0–2300ms），
 // 再在 2300–3000ms 平滑過渡到正常 3/4 坐姿待機。
 export const entranceMs = 3_000;
 
@@ -237,13 +237,13 @@ function drawCuxianText(
 	// 透明桌寵疊在任意深淺桌布上都需要白色外描邊保持清晰。
 	ctx.lineWidth = 10;
 	ctx.strokeStyle = "#ffffff";
-	ctx.strokeText("粗現", 0, 0);
+	ctx.strokeText("出現", 0, 0);
 
 	ctx.lineWidth = 2.2;
 	ctx.strokeStyle = ink;
 	ctx.fillStyle = ink;
-	ctx.strokeText("粗現", 0, 0);
-	ctx.fillText("粗現", 0, 0);
+	ctx.strokeText("出現", 0, 0);
+	ctx.fillText("出現", 0, 0);
 
 	if (sparkAlpha > 0.01) {
 		ctx.save();
@@ -337,7 +337,7 @@ function poseAt(t: number): EntrancePose {
 			scaleY = 0.96;
 		}
 	} else if (t < 1_220) {
-		// #9–#11：彈性衝頂「粗現」+ 吐粉舌 -> 壓扁落位睜圓眼 -> 輕回彈站穩。
+		// #9–#11：彈性衝頂「出現」+ 吐粉舌 -> 壓扁落位睜圓眼 -> 輕回彈站穩。
 		pawLift = 0.38;
 		earPop = bell(t, 970, 1_020, 1_140);
 		if (t < 1_040) {
@@ -390,7 +390,7 @@ function poseAt(t: number): EntrancePose {
 		torsoAlpha = smoothStep((p - 0.22) / 0.48);
 	}
 
-	// 「粗現」在 #9 彈出，隨原圖節奏輕微手繪抖動，收尾階段淡出。
+	// 「出現」在 #9 彈出，隨原圖節奏輕微手繪抖動，收尾階段淡出。
 	if (t >= 950 && t < 2_620) {
 		if (t < 1_100) {
 			const p = clamp((t - 950) / 150);
@@ -720,7 +720,7 @@ export function drawEntrance(
 	// 5. 扒在鍵盤後沿的兩隻小爪，放在鍵盤前景上方。
 	drawRimPaws(ctx, character, pose.pawLift, pose.pawAlpha);
 
-	// 6. 左上角手繪「粗現」字樣。
+	// 6. 左上角手繪「出現」字樣。
 	drawCuxianText(
 		ctx,
 		pose.textScale,

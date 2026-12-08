@@ -12,11 +12,23 @@ const form = document.querySelector<HTMLFormElement>("#settings")!;
 const fields = document.querySelector<HTMLFieldSetElement>("#settings-fields")!;
 const status =
 	document.querySelector<HTMLParagraphElement>("#settings-status")!;
+
+// 基礎範圍控制
 const ranges = (["scale", "opacity"] as const).map((kind) => ({
 	kind,
 	input: document.querySelector<HTMLInputElement>(`#pet-${kind}`)!,
 	output: document.querySelector<HTMLOutputElement>(`#${kind}-value`)!,
 }));
+
+// 時間範圍控制
+const timeRanges = (["tomatoInterval", "idleInterval"] as const).map(
+	(kind) => ({
+		kind,
+		input: document.querySelector<HTMLInputElement>(`#pet-${kind}`)!,
+		output: document.querySelector<HTMLOutputElement>(`#${kind}-value`)!,
+	}),
+);
+
 const deviceDirection =
 	document.querySelector<HTMLSelectElement>("#device-direction")!;
 const gameMode = document.querySelector<HTMLElement>("#game-mode")!;
@@ -46,7 +58,7 @@ const macosInputLabels: Record<
 	paused: { action: "恢復", detail: "全域鍵鼠同步已暫停。" },
 	needsPermission: {
 		action: "請求授權",
-		detail: "請在系統設定的「隱私權與安全性 → 輸入監控」中允許 BUBU_YIER。若系統提示，請重新打開應用程式。",
+		detail: "請在系統設定的「隱私權與安全性 → 輸入監控」中允許 BUBU-YIER。若系統提示，請重新打開應用程式。",
 	},
 	unavailable: {
 		action: "重試",
@@ -68,15 +80,29 @@ function displayPercentage(
 	input.setAttribute("aria-valuetext", label);
 }
 
+function displayMinutes(
+	input: HTMLInputElement,
+	output: HTMLOutputElement,
+): void {
+	output.value = `${input.value} 分鐘`;
+}
+
 function displayPreferences(
 	preferences: PetPreferences,
 	autostart: boolean,
 	overFullscreen?: boolean,
 ): void {
 	for (const { kind, input, output } of ranges) {
-		input.value = String(preferences[kind]);
+		input.value = String(preferences[kind] ?? 100);
 		displayPercentage(input, output);
 	}
+	for (const { kind, input, output } of timeRanges) {
+		input.value = String(
+			preferences[kind] ?? (kind === "tomatoInterval" ? 45 : 5),
+		);
+		displayMinutes(input, output);
+	}
+
 	deviceDirection.value = String(preferences.devicesFacePet);
 	macosOverFullscreen.hidden = overFullscreen === undefined;
 	for (const input of form.querySelectorAll<HTMLInputElement>(
@@ -142,7 +168,7 @@ gameModeDialog.addEventListener("submit", async (event) => {
 		await tauri.core.invoke("restart_in_game_mode");
 	} catch (error) {
 		gameModeStatus.textContent =
-			typeof error === "string" ? error : "無法重啟 BUBU_YIER，請重試。";
+			typeof error === "string" ? error : "無法重啟 BUBU-YIER，請重試。";
 		fields.disabled = false;
 		gameModeAction.focus();
 	}
@@ -228,10 +254,15 @@ function preferenceFor(
 				kind: input.name,
 				value: input.value === "right" ? "right" : "left",
 			};
+
+		// 進階設定的 Checkbox
 		case "alwaysOnTop":
-			return { kind: "alwaysOnTop", value: input.checked };
 		case "keyProjection":
-			return { kind: "keyProjection", value: input.checked };
+		case "tomatoEnabled":
+		case "idleEnabled":
+		case "musicDance":
+		case "edgePeek":
+		case "comboCounter":
 		case "autostart":
 		case "overFullscreen":
 			return { kind: input.name, value: input.checked };
@@ -247,11 +278,32 @@ async function savePreference(change: PreferenceChange): Promise<void> {
 	}
 }
 
+// 綁定基礎範圍條
 for (const { kind, input, output } of ranges) {
 	let pending: number | undefined;
 	let queued = false;
 	input.addEventListener("input", () => {
 		displayPercentage(input, output);
+		pending = input.valueAsNumber;
+		if (queued) return;
+		queued = true;
+		saving = saving.then(async () => {
+			while (pending !== undefined) {
+				const value = pending;
+				pending = undefined;
+				await savePreference({ kind, value });
+			}
+			queued = false;
+		});
+	});
+}
+
+// 綁定時間範圍條
+for (const { kind, input, output } of timeRanges) {
+	let pending: number | undefined;
+	let queued = false;
+	input.addEventListener("input", () => {
+		displayMinutes(input, output);
 		pending = input.valueAsNumber;
 		if (queued) return;
 		queued = true;

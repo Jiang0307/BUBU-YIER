@@ -84,7 +84,7 @@ pub fn prepare_startup() -> io::Result<()> {
         if let Some(local_app_data) = env::var_os("LOCALAPPDATA") {
             // WebView2 processes at different integrity levels need separate browser profiles.
             let profile = PathBuf::from(local_app_data)
-                .join("local.bubu_yier.app")
+                .join("local.BUBU-YIER.app")
                 .join("WebView2-Admin");
             env::set_var("WEBVIEW2_USER_DATA_FOLDER", profile);
         }
@@ -101,7 +101,7 @@ pub async fn restart_in_game_mode(window: WebviewWindow) -> Result<(), String> {
         return Err("遊戲模式已開啟。".into());
     }
     if RESTARTING.swap(true, Ordering::Relaxed) {
-        return Err("BUBU_YIER 正在重新啟動。".into());
+        return Err("BUBU-YIER 正在重新啟動。".into());
     }
 
     let app = window.app_handle().clone();
@@ -109,7 +109,7 @@ pub async fn restart_in_game_mode(window: WebviewWindow) -> Result<(), String> {
         launch_elevated(window.hwnd().unwrap_or_default())
     })
     .await
-    .map_err(|error| format!("無法重啟 BUBU_YIER：{error}"))
+    .map_err(|error| format!("無法重啟 BUBU-YIER：{error}"))
     .and_then(|result| result);
     if launched.is_ok() {
         app.exit(0);
@@ -120,7 +120,7 @@ pub async fn restart_in_game_mode(window: WebviewWindow) -> Result<(), String> {
 }
 
 fn launch_elevated(owner: HWND) -> Result<(), String> {
-    let exe = env::current_exe().map_err(|error| format!("無法找到 BUBU_YIER 程式：{error}"))?;
+    let exe = env::current_exe().map_err(|error| format!("無法找到 BUBU-YIER 程式：{error}"))?;
     let file: Vec<_> = exe.as_os_str().encode_wide().chain([0]).collect();
     let args: Vec<_> = format!("{RESTART_ARG} {}", std::process::id())
         .encode_utf16()
@@ -148,7 +148,7 @@ fn launch_elevated(owner: HWND) -> Result<(), String> {
         if error.code() == ERROR_CANCELLED.to_hresult() {
             "已取消系統管理員授權。".into()
         } else {
-            format!("無法以系統管理員身分重啟 BUBU_YIER：{error}")
+            format!("無法以系統管理員身分重啟 BUBU-YIER：{error}")
         }
     })
 }

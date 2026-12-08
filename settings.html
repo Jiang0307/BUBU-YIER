@@ -187,7 +187,7 @@
 					</section>
 
 					<section aria-labelledby="interaction-title">
-						<h2 id="interaction-title">互動</h2>
+						<h2 id="interaction-title">基礎互動</h2>
 
 						<label class="switch-row"
 							>按鍵投影<input
@@ -212,8 +212,113 @@
 									aria-describedby="macos-input-status"
 								></button>
 							</div>
-
 							<p id="macos-input-status" role="status"></p>
+						</div>
+					</section>
+
+					<section aria-labelledby="advanced-title">
+						<h2 id="advanced-title">進階互動</h2>
+
+						<label class="switch-row"
+							>邊緣躲貓貓與底部探頭<input
+								type="checkbox"
+								name="edgePeek"
+						/></label>
+						<label class="switch-row"
+							>打字連擊計數器 (Combo)<input
+								type="checkbox"
+								name="comboCounter"
+						/></label>
+						<label class="switch-row"
+							>音樂節拍律動<input
+								type="checkbox"
+								name="musicDance"
+						/></label>
+
+						<div class="range-row">
+							<div class="range-heading">
+								<label
+									for="pet-tomato-enabled"
+									style="
+										display: flex;
+										align-items: center;
+										gap: 8px;
+									"
+								>
+									番茄鐘喝水提醒
+									<input
+										type="checkbox"
+										id="pet-tomato-enabled"
+										name="tomatoEnabled"
+										style="
+											width: 16px;
+											height: 16px;
+											accent-color: #70493d;
+										"
+									/>
+								</label>
+								<output
+									id="tomatoInterval-value"
+									for="pet-tomatoInterval"
+									aria-live="off"
+									>45 分鐘</output
+								>
+							</div>
+							<input
+								type="range"
+								id="pet-tomatoInterval"
+								name="tomatoInterval"
+								min="10"
+								max="120"
+								step="5"
+								value="45"
+							/>
+							<div class="range-limits" aria-hidden="true">
+								<span>10分</span><span>120分</span>
+							</div>
+						</div>
+
+						<div class="range-row">
+							<div class="range-heading">
+								<label
+									for="pet-idle-enabled"
+									style="
+										display: flex;
+										align-items: center;
+										gap: 8px;
+									"
+								>
+									待機摸魚動畫
+									<input
+										type="checkbox"
+										id="pet-idle-enabled"
+										name="idleEnabled"
+										style="
+											width: 16px;
+											height: 16px;
+											accent-color: #70493d;
+										"
+									/>
+								</label>
+								<output
+									id="idleInterval-value"
+									for="pet-idleInterval"
+									aria-live="off"
+									>5 分鐘</output
+								>
+							</div>
+							<input
+								type="range"
+								id="pet-idleInterval"
+								name="idleInterval"
+								min="1"
+								max="60"
+								step="1"
+								value="5"
+							/>
+							<div class="range-limits" aria-hidden="true">
+								<span>1分</span><span>60分</span>
+							</div>
 						</div>
 					</section>
 				</fieldset>
@@ -228,11 +333,11 @@
 			>
 				<form method="dialog">
 					<h2 id="game-mode-title">
-						是否重新啟動 BUBU_YIER 並進入遊戲模式？
+						是否重新啟動 BUBU-YIER 並進入遊戲模式？
 					</h2>
 
 					<p id="game-mode-description">
-						重新啟動後，BUBU_YIER 將以系統管理員身分執行。
+						重新啟動後，BUBU-YIER 將以系統管理員身分執行。
 					</p>
 
 					<div class="dialog-actions">

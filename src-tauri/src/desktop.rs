@@ -25,7 +25,7 @@ use crate::pet_input::macos::{self, InputStatus};
 const SCALE_RANGE: std::ops::RangeInclusive<u16> = 25..=150;
 const OPACITY_RANGE: std::ops::RangeInclusive<u16> = 10..=100;
 #[cfg(target_os = "macos")]
-const MACOS_SETTINGS_HEIGHT: f64 = 795.0;
+const MACOS_SETTINGS_HEIGHT: f64 = 820.0;
 
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq, Deserialize, Serialize)]
 pub enum Character {
@@ -55,6 +55,13 @@ struct Preferences {
     always_on_top: bool,
     key_projection: bool,
     devices_face_pet: bool,
+    tomato_enabled: bool,
+    tomato_interval: u16,
+    idle_enabled: bool,
+    idle_interval: u16,
+    music_dance: bool,
+    edge_peek: bool,
+    combo_counter: bool,
 }
 
 impl Default for Preferences {
@@ -68,6 +75,13 @@ impl Default for Preferences {
             always_on_top: true,
             key_projection: false,
             devices_face_pet: false,
+            tomato_enabled: false,
+            tomato_interval: 45,
+            idle_enabled: true,
+            idle_interval: 5,
+            music_dance: false,
+            edge_peek: false,
+            combo_counter: false,
         }
     }
 }
@@ -84,6 +98,13 @@ pub enum PreferenceChange {
     KeyProjection(bool),
     DevicesFacePet(bool),
     Autostart(bool),
+    TomatoEnabled(bool),
+    TomatoInterval(u16),
+    IdleEnabled(bool),
+    IdleInterval(u16),
+    MusicDance(bool),
+    EdgePeek(bool),
+    ComboCounter(bool),
     #[cfg(target_os = "macos")]
     OverFullscreen(bool),
 }
@@ -322,6 +343,15 @@ pub fn set_pet_preference(
         PreferenceChange::AlwaysOnTop(value) => file.saved.preferences.always_on_top = value,
         PreferenceChange::KeyProjection(value) => file.saved.preferences.key_projection = value,
         PreferenceChange::DevicesFacePet(value) => file.saved.preferences.devices_face_pet = value,
+        
+        PreferenceChange::TomatoEnabled(value) => file.saved.preferences.tomato_enabled = value,
+        PreferenceChange::TomatoInterval(value) => file.saved.preferences.tomato_interval = value,
+        PreferenceChange::IdleEnabled(value) => file.saved.preferences.idle_enabled = value,
+        PreferenceChange::IdleInterval(value) => file.saved.preferences.idle_interval = value,
+        PreferenceChange::MusicDance(value) => file.saved.preferences.music_dance = value,
+        PreferenceChange::EdgePeek(value) => file.saved.preferences.edge_peek = value,
+        PreferenceChange::ComboCounter(value) => file.saved.preferences.combo_counter = value,
+
         PreferenceChange::Autostart(_) => unreachable!(),
         #[cfg(target_os = "macos")]
         PreferenceChange::OverFullscreen(value) => file.saved.macos_over_fullscreen = value,
@@ -342,19 +372,9 @@ pub fn set_pet_preference(
         sync_pet_windows(&app).map_err(|error| error.to_string())?;
     }
 
-    if matches!(
-        change,
-        PreferenceChange::Character(_)
-            | PreferenceChange::YierDirection(_)
-            | PreferenceChange::BubuDirection(_)
-            | PreferenceChange::Opacity(_)
-            | PreferenceChange::KeyProjection(_)
-            | PreferenceChange::DevicesFacePet(_)
-    ) {
-        for label in ["main", "main2"] {
-            if let Some(window) = app.get_webview_window(label) {
-                let _ = window.emit("pet-preferences", preferences);
-            }
+    for label in ["main", "main2"] {
+        if let Some(window) = app.get_webview_window(label) {
+            let _ = window.emit("pet-preferences", preferences);
         }
     }
     saved.map_err(|error| error.to_string())
@@ -622,6 +642,52 @@ pub fn setup(app: &mut App) -> Result<(), Box<dyn std::error::Error>> {
     macos::sync(app.handle(), macos_input_paused);
 
     Ok(())
+}
+
+#[derive(Clone, Default, serde::Serialize)]
+pub struct EdgeState {
+    pub bottom: bool,
+    pub left: bool,
+    pub right: bool,
+}
+
+pub fn enforce_bounds(window: &WebviewWindow, position: PhysicalPosition<i32>) -> EdgeState {
+    let mut state = EdgeState::default();
+    if let (Ok(Some(monitor)), Ok(size)) = (window.current_monitor(), window.outer_size()) {
+        let area = monitor.work_area();
+        let mut new_x = position.x;
+        let mut new_y = position.y;
+        
+        // 修正 1：容許視窗下方有 24px 的隱形邊框重疊，讓桌面寵物能完美降落並貼齊工作列
+        let border_overlap = (24.0 * monitor.scale_factor()).round() as i32;
+        
+        let min_x = area.position.x;
+        let max_x = area.position.x + (area.size.width as i32 - size.width as i32).max(0);
+        let min_y = area.position.y;
+        let max_y = area.position.y + (area.size.height as i32 - size.height as i32 + border_overlap).max(0);
+
+        let snap = (16.0 * monitor.scale_factor()).round() as i32;
+        // 修正 2：加寬底部的吸附判定範圍，確保 Windows 系統強制縮減視窗位置時，探頭狀態仍能穩定觸發！
+        let bottom_snap = (60.0 * monitor.scale_factor()).round() as i32;
+
+        if new_x <= min_x + snap { new_x = min_x; state.left = true; }
+        else if new_x >= max_x - snap { new_x = max_x; state.right = true; }
+        
+        if new_y >= max_y - bottom_snap { 
+            new_y = max_y; 
+            state.bottom = true; 
+        }
+
+        if new_x < min_x { new_x = min_x; state.left = true; }
+        if new_x > max_x { new_x = max_x; state.right = true; }
+        if new_y < min_y { new_y = min_y; }
+        if new_y > max_y { new_y = max_y; state.bottom = true; }
+
+        if new_x != position.x || new_y != position.y {
+            let _ = window.set_position(PhysicalPosition::new(new_x, new_y));
+        }
+    }
+    state
 }
 
 fn position_is_reachable(

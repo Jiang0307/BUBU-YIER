@@ -35,7 +35,6 @@ import {
 	deskIdleExitPoseAt,
 	deskIdleFrameMs,
 	deskIdlePoseAt,
-	idleDelayMs,
 	isLateNight,
 	shortIdleCooldownMs,
 	teaDurationMs,
@@ -201,7 +200,7 @@ function idleEnterDuration(kind: IdleKind): number {
 	return kind === "fishing" ? fishingEnterMs : deskIdleEnterMs[kind];
 }
 
-function isCharacterMirrored(
+function isMirroredDirection(
 	preferences: Pick<PetPreferences, "yierDirection" | "bubuDirection">,
 	character: Character,
 ): boolean {
@@ -305,6 +304,39 @@ function approach(
 	return Math.abs(next - target) < tolerance ? target : next;
 }
 
+function drawBubbleText(
+	ctx: CanvasRenderingContext2D,
+	text: string,
+	x: number,
+	y: number,
+	time: number,
+	mirrored = false,
+) {
+	ctx.save();
+	const shakeX = Math.sin(time / 50) * 1.5;
+	const shakeY = Math.cos(time / 60) * 1.5;
+	ctx.translate(x + shakeX, y + shakeY);
+	ctx.rotate(Math.sin(time / 100) * 0.04);
+
+	if (mirrored) {
+		ctx.scale(-1, 1);
+	}
+
+	ctx.font = '900 24px "ZCOOL KuaiLe", "Microsoft YaHei", sans-serif';
+	ctx.textAlign = "center";
+	ctx.textBaseline = "middle";
+	ctx.lineJoin = "round";
+
+	ctx.lineWidth = 10;
+	ctx.strokeStyle = "#fff";
+	ctx.strokeText(text, 0, 0);
+
+	ctx.lineWidth = 0;
+	ctx.fillStyle = "#48241c";
+	ctx.fillText(text, 0, 0);
+	ctx.restore();
+}
+
 async function startBearScene(
 	canvas: HTMLCanvasElement,
 	ctx: CanvasRenderingContext2D,
@@ -323,6 +355,22 @@ async function startBearScene(
 		? projectionControl.checked
 		: true;
 	let mirrored = false;
+
+	let petPrefs: PetPreferences | undefined;
+
+	let tomatoStartAt = performance.now();
+	let isTomatoBreak = false;
+	let tomatoBreakText = "";
+	let comboCount = 0;
+	let lastComboAt = 0;
+	let surpriseFaceUntil = 0;
+	let comboResetTimer: number | undefined;
+	let surpriseClearTimer: number | undefined;
+
+	let currentEdge: "none" | "bottom" = "none";
+	let edgePeekStartAt = 0;
+	let peekLoopTimer: number | undefined;
+
 	const depths = new Map<KeyPlacement, number>();
 	const mouse = { ...mouseHome };
 	const workstation = { pressDepths: depths, mouse, devicesFacePet: false };
@@ -331,7 +379,7 @@ async function startBearScene(
 	function applyDirection(
 		preferences: Pick<PetPreferences, "yierDirection" | "bubuDirection">,
 	): void {
-		mirrored = isCharacterMirrored(preferences, character);
+		mirrored = isMirroredDirection(preferences, character);
 		canvas.classList.toggle("mirrored", mirrored);
 	}
 
@@ -340,15 +388,57 @@ async function startBearScene(
 		if (stage.style.opacity !== opacity) stage.style.opacity = opacity;
 	}
 
+	// 獨立的探頭推進計時器：每 30ms 強制推進一幀，無視系統休眠與 reducedMotion 限制
+	function runPeekLoop(): void {
+		peekLoopTimer = undefined;
+		if (currentEdge !== "bottom") return;
+		render();
+		peekLoopTimer = window.setTimeout(runPeekLoop, 30);
+	}
+
+	// 主動邊界檢查：視窗下方約有 115px 透明留白，貼齊工作列時 bottomY 約為 923；設 130 讓貼齊工作列時觸發、往上拉開即還原
+	function checkBottomEdge(): void {
+		if (!petPrefs?.edgePeek) {
+			if (currentEdge !== "none") {
+				currentEdge = "none";
+				window.clearTimeout(peekLoopTimer);
+				peekLoopTimer = undefined;
+				scheduleMotion();
+			}
+			return;
+		}
+
+		const bottomY = window.screenY + window.outerHeight;
+		const threshold = window.screen.availHeight - 130;
+		const isAtBottom = bottomY >= threshold;
+
+		const newEdge = isAtBottom ? "bottom" : "none";
+		if (newEdge !== currentEdge) {
+			currentEdge = newEdge;
+			if (newEdge === "bottom") {
+				edgePeekStartAt = performance.now();
+				if (peekLoopTimer === undefined) runPeekLoop();
+			} else {
+				window.clearTimeout(peekLoopTimer);
+				peekLoopTimer = undefined;
+				scheduleMotion();
+			}
+		} else if (currentEdge === "bottom" && peekLoopTimer === undefined) {
+			runPeekLoop();
+		}
+	}
+
 	if (tauri) {
 		const { core } = tauri;
 		try {
 			const settings = await core.invoke<PetSettings>("get_pet_settings");
+			petPrefs = settings.preferences;
 			inputEnabled = settings.inputEnabled;
 			projectionEnabled = settings.preferences.keyProjection;
 			workstation.devicesFacePet = settings.preferences.devicesFacePet;
 			applyDirection(settings.preferences);
 			setSceneOpacity(settings.preferences.opacity);
+			checkBottomEdge();
 		} catch (error) {
 			console.error("讀取桌寵設定失敗", error);
 		}
@@ -359,10 +449,7 @@ async function startBearScene(
 			event.preventDefault();
 			void core
 				.invoke("open_pet_menu", { x: event.clientX, y: event.clientY })
-				.catch((error: unknown) => {
-					console.error("打開桌寵選單失敗", error);
-					status.textContent = "打開桌寵選單失敗";
-				});
+				.catch(() => {});
 		});
 	} else if (projectionControl) {
 		projectionControl.addEventListener("change", () =>
@@ -415,6 +502,35 @@ async function startBearScene(
 	let idleTimer: number | undefined;
 	let idleTimerAt = Infinity;
 	let fishingFrameVisible = false;
+
+	// 低頻保底邊界檢查
+	window.setInterval(() => {
+		checkBottomEdge();
+	}, 250);
+
+	window.setInterval(() => {
+		const now = performance.now();
+		if (petPrefs?.tomatoEnabled) {
+			const intervalMs = petPrefs.tomatoInterval * 60_000;
+			if (!isTomatoBreak && now - tomatoStartAt > intervalMs) {
+				isTomatoBreak = true;
+				tomatoBreakText =
+					Math.random() > 0.5 ? "該喝水囉！" : "起來伸懶腰～";
+				wakeFromIdle();
+				startIdle(Math.random() > 0.5 ? "tea" : "stretch", now);
+				scheduleMotion();
+			}
+		} else {
+			isTomatoBreak = false;
+			tomatoStartAt = now;
+		}
+	}, 5000);
+
+	function getIdleDelayMs(): number {
+		return petPrefs?.idleEnabled
+			? petPrefs.idleInterval * 60_000
+			: Infinity;
+	}
 
 	function setProjectionEnabled(enabled: boolean): void {
 		projectionEnabled = enabled;
@@ -502,6 +618,7 @@ async function startBearScene(
 	}
 
 	function nextShortIdleAt(): number {
+		if (!petPrefs?.idleEnabled) return Infinity;
 		if (shortIdleAttemptedForAt === lastActivityAt) return Infinity;
 		return Math.max(
 			lastActivityAt + shortIdleDelayMs,
@@ -510,7 +627,9 @@ async function startBearScene(
 	}
 
 	function nextIdleWaitMs(now: number): number {
-		return Math.min(lastActivityAt + idleDelayMs, nextShortIdleAt()) - now;
+		return (
+			Math.min(lastActivityAt + getIdleDelayMs(), nextShortIdleAt()) - now
+		);
 	}
 
 	function startIdle(kind: IdleKind, now: number): void {
@@ -523,6 +642,12 @@ async function startBearScene(
 
 	function beginIdleExit(now: number, queueSleep = false): void {
 		if (!activeIdle) return;
+
+		if (isTomatoBreak) {
+			isTomatoBreak = false;
+			tomatoStartAt = now;
+		}
+
 		const elapsedMs = now - activeIdle.startedAt;
 		if (isShortIdle(activeIdle.kind)) lastShortIdleEndedAt = now;
 		if (reducedMotion.matches) {
@@ -626,8 +751,83 @@ async function startBearScene(
 		armIdleTimer(now, Math.min(wait, deepSleepRemaining));
 	}
 
+	function drawOverlays(ctx: CanvasRenderingContext2D, now: number) {
+		// 【除錯面板】保留狀態顯示
+		ctx.save();
+		ctx.setTransform(1, 0, 0, 1, 0, 0);
+		ctx.font = "12px monospace";
+		ctx.fillStyle = "#00ff00";
+		ctx.strokeStyle = "#000";
+		ctx.lineWidth = 3;
+
+		const line1 = `Edge:${currentEdge} Loop:${peekLoopTimer !== undefined ? "T" : "F"}`;
+		const line2 = `SY:${window.screenY}+${window.outerHeight}/${window.screen.availHeight}`;
+		const line3 = `Prefs:${petPrefs ? "OK" : "NULL"} Peek:${petPrefs?.edgePeek}`;
+
+		ctx.strokeText(line1, 8, 16);
+		ctx.fillText(line1, 8, 16);
+		ctx.strokeText(line2, 8, 30);
+		ctx.fillText(line2, 8, 30);
+		ctx.strokeText(line3, 8, 44);
+		ctx.fillText(line3, 8, 44);
+		ctx.restore();
+
+		if (isTomatoBreak) {
+			drawBubbleText(
+				ctx,
+				tomatoBreakText,
+				scene.width / 2,
+				scene.height * 0.15,
+				now,
+				mirrored,
+			);
+		}
+
+		if (petPrefs?.comboCounter) {
+			if (now < surpriseFaceUntil) {
+				drawBubbleText(
+					ctx,
+					"∑(O_O;)",
+					scene.width / 2,
+					scene.height * 0.05,
+					now,
+					mirrored,
+				);
+			} else if (comboCount > 3) {
+				const pop = Math.max(0, 1 - (now - lastComboAt) / 150);
+				const scale = 1 + pop * 0.3;
+
+				ctx.save();
+				ctx.translate(scene.width / 2, scene.height * 0.02);
+
+				if (mirrored) {
+					ctx.scale(-scale, scale);
+				} else {
+					ctx.scale(scale, scale);
+				}
+				ctx.globalAlpha = 1;
+
+				ctx.font = '900 32px "ZCOOL KuaiLe", system-ui';
+				ctx.textAlign = "center";
+				ctx.textBaseline = "top";
+				const text = `${comboCount} Combo!`;
+
+				ctx.lineWidth = 10;
+				ctx.strokeStyle = "#fff";
+				ctx.strokeText(text, 0, 0);
+
+				ctx.lineWidth = 0;
+				ctx.fillStyle = "#ff7657";
+				ctx.fillText(text, 0, 0);
+				ctx.restore();
+			}
+		}
+	}
+
 	function render(): void {
 		const now = performance.now();
+		checkBottomEdge();
+
 		ctx.setTransform(
 			canvas.width / scene.width,
 			0,
@@ -637,6 +837,7 @@ async function startBearScene(
 			0,
 		);
 		ctx.clearRect(0, 0, scene.width, scene.height);
+
 		if (exitStartedAt !== null) {
 			const elapsed = Math.min(now - exitStartedAt, exitMs);
 			headHitArea = null;
@@ -644,6 +845,7 @@ async function startBearScene(
 			drawExit(ctx, elapsed, character, workstation);
 			return;
 		}
+
 		if (entranceStartedAt !== null) {
 			const elapsed = now - entranceStartedAt;
 			if (elapsed < entranceMs) {
@@ -653,6 +855,42 @@ async function startBearScene(
 				return;
 			}
 			endEntrance(now);
+		}
+
+		if (currentEdge === "bottom") {
+			headHitArea = null;
+			fishingFrameVisible = false;
+
+			const cycle = 4500;
+			const t = (now - edgePeekStartAt) % cycle;
+
+			const maxPeek = 1200;
+			let peekElapsed = 0;
+
+			if (t < 1000) {
+				peekElapsed = (t / 1000) * maxPeek;
+			} else if (t < 2500) {
+				peekElapsed = maxPeek;
+			} else if (t < 3500) {
+				peekElapsed = maxPeek - ((t - 2500) / 1000) * maxPeek;
+			} else {
+				peekElapsed = 0;
+			}
+
+			ctx.save();
+			if (t >= 1000 && t < 2500) {
+				const breathe = Math.sin((t - 1000) / 150) * 1.5;
+				ctx.translate(0, breathe);
+			}
+
+			drawEntrance(ctx, peekElapsed, character, workstation);
+			ctx.restore();
+
+			// 淨空頂部 32% 移除原本出現字樣
+			ctx.clearRect(0, 0, scene.width, scene.height * 0.32);
+
+			drawOverlays(ctx, now);
+			return;
 		}
 
 		const sweatMotion = sweat && {
@@ -696,14 +934,11 @@ async function startBearScene(
 				cheekPinch,
 				reducedMotion.matches,
 			);
-			return;
-		}
-		fishingFrameVisible = amount >= fishingHandoff;
-		if (deskIdle?.kind === "makeup") {
+		} else if (deskIdle?.kind === "makeup") {
+			fishingFrameVisible = false;
 			headHitArea = drawMakeupFrame(ctx, workstation, deskIdle.pose);
-			return;
-		}
-		if (deskIdle?.kind === "stretch") {
+		} else if (deskIdle?.kind === "stretch") {
+			fishingFrameVisible = false;
 			const { artwork, chairMs } = deskIdle.pose;
 			const chair = stretchChairMotion(chairMs);
 			headHitArea = artwork
@@ -719,9 +954,8 @@ async function startBearScene(
 						sweatMotion,
 						chair,
 					);
-			return;
-		}
-		if (!fishing || amount === 0) {
+		} else if (!fishing || amount === 0) {
+			fishingFrameVisible = false;
 			headHitArea = drawBearScene(
 				ctx,
 				left.pose,
@@ -735,50 +969,60 @@ async function startBearScene(
 				1,
 				deskIdle,
 			);
-			return;
+		} else {
+			fishingFrameVisible = amount >= fishingHandoff;
+			if (fishingFrameVisible) {
+				const entryTime = fishingEntryFrame * fishingFrameMs;
+				const elapsed = reducedMotion.matches
+					? 0
+					: entryTime +
+						fishingEntryOffsetMs +
+						Math.max(0, fishing.elapsedMs - fishingCycleStartMs);
+				const titleOpacity = smoothStep((amount - 0.82) / 0.18);
+				drawSceneChair(ctx, character, { swivel: 1 });
+				headHitArea = drawFishingFrame(
+					ctx,
+					character,
+					elapsed,
+					titleOpacity,
+				);
+				const exitFrom = Math.min(
+					1,
+					fishing.elapsedMs / fishingEnterMs,
+				);
+				if (
+					idleExit?.kind === "fishing" &&
+					amount < exitFrom &&
+					exitFrom > fishingHandoff
+				) {
+					ctx.save();
+					ctx.globalAlpha = smoothStep(
+						(exitFrom - amount) / (exitFrom - fishingHandoff),
+					);
+					headHitArea = drawFishingFrame(
+						ctx,
+						character,
+						entryTime,
+						0,
+					);
+					ctx.restore();
+				}
+			} else {
+				headHitArea = drawBearScene(
+					ctx,
+					left.pose,
+					right.pose,
+					workstation,
+					character,
+					facing,
+					headRub,
+					sweatMotion,
+					fishingChairMotion(amount),
+				);
+			}
 		}
 
-		if (fishingFrameVisible) {
-			const entryTime = fishingEntryFrame * fishingFrameMs;
-			const elapsed = reducedMotion.matches
-				? 0
-				: entryTime +
-					fishingEntryOffsetMs +
-					Math.max(0, fishing.elapsedMs - fishingCycleStartMs);
-			const titleOpacity = smoothStep((amount - 0.82) / 0.18);
-			drawSceneChair(ctx, character, { swivel: 1 });
-			headHitArea = drawFishingFrame(
-				ctx,
-				character,
-				elapsed,
-				titleOpacity,
-			);
-			const exitFrom = Math.min(1, fishing.elapsedMs / fishingEnterMs);
-			if (
-				idleExit?.kind === "fishing" &&
-				amount < exitFrom &&
-				exitFrom > fishingHandoff
-			) {
-				ctx.save();
-				ctx.globalAlpha = smoothStep(
-					(exitFrom - amount) / (exitFrom - fishingHandoff),
-				);
-				headHitArea = drawFishingFrame(ctx, character, entryTime, 0);
-				ctx.restore();
-			}
-			return;
-		}
-		headHitArea = drawBearScene(
-			ctx,
-			left.pose,
-			right.pose,
-			workstation,
-			character,
-			facing,
-			headRub,
-			sweatMotion,
-			fishingChairMotion(amount),
-		);
+		drawOverlays(ctx, now);
 	}
 
 	function updateSceneLabel(): void {
@@ -819,7 +1063,7 @@ async function startBearScene(
 				scheduleMotion();
 				return;
 			}
-			if (now >= lastActivityAt + idleDelayMs) {
+			if (now >= lastActivityAt + getIdleDelayMs()) {
 				startIdle(pickLongIdle(now), now);
 			} else if (now >= nextShortIdleAt()) {
 				shortIdleAttemptedForAt = lastActivityAt;
@@ -987,13 +1231,14 @@ async function startBearScene(
 		);
 	}
 
-	function animate(time: number): void {
+	function animate(): void {
+		const now = performance.now();
 		frameId = null;
 		const seconds =
 			previousTime === 0
 				? 1 / 60
-				: Math.min((time - previousTime) / 1_000, 0.05);
-		previousTime = time;
+				: Math.min((now - previousTime) / 1_000, 0.05);
+		previousTime = now;
 		let keysMoving = false;
 
 		for (const [key, motion] of motions) {
@@ -1014,11 +1259,25 @@ async function startBearScene(
 			keysMoving ||= motion.completingTap || motion.progress !== held;
 		}
 
+		if (comboCount > 0 && now - lastComboAt > 2000) {
+			if (comboCount > 3) {
+				surpriseFaceUntil = now + 1200;
+			}
+			comboCount = 0;
+		}
+
+		const isComboActive =
+			(petPrefs?.comboCounter ?? false) && comboCount > 0;
+		const surpriseActive =
+			(petPrefs?.comboCounter ?? false) && now < surpriseFaceUntil;
+		const isPeeking = currentEdge === "bottom";
+
 		const handsMoving = updateScene(seconds);
 		const idleEntering =
 			!document.hidden &&
 			activeIdle !== null &&
-			time - activeIdle.startedAt < idleEnterDuration(activeIdle.kind);
+			now - activeIdle.startedAt < idleEnterDuration(activeIdle.kind);
+
 		if (
 			keysMoving ||
 			handsMoving ||
@@ -1027,18 +1286,22 @@ async function startBearScene(
 			idleEntering ||
 			pendingSleep ||
 			entranceStartedAt !== null ||
-			(exitStartedAt !== null &&
-				performance.now() - exitStartedAt < exitMs)
+			(exitStartedAt !== null && now - exitStartedAt < exitMs) ||
+			isComboActive ||
+			surpriseActive ||
+			isPeeking
 		) {
 			frameId = requestAnimationFrame(animate);
 		} else {
 			previousTime = 0;
 			if (!activeIdle && !idleExit && !pendingSleep)
-				scheduleIdleTick(performance.now());
+				scheduleIdleTick(now);
 		}
 	}
 
 	function finishMotion(): void {
+		if (currentEdge === "bottom") return;
+
 		if (frameId !== null) cancelAnimationFrame(frameId);
 		frameId = null;
 		previousTime = 0;
@@ -1078,8 +1341,34 @@ async function startBearScene(
 
 	function recordKeyPress(): void {
 		const now = performance.now();
-		if (now - lastKeyPressAt > rapidKeyGapMs) typingStartedAt = now;
+		if (now - lastKeyPressAt > rapidKeyGapMs) {
+			typingStartedAt = now;
+		}
+
+		if (now - lastComboAt <= 1500) {
+			comboCount++;
+		} else {
+			comboCount = 1;
+		}
+		lastComboAt = now;
 		lastKeyPressAt = now;
+
+		// 獨立計時器保證停止打字滿 2 秒後清除 Combo 並觸發驚訝表情，不依賴可能被凍結的 requestAnimationFrame
+		window.clearTimeout(comboResetTimer);
+		comboResetTimer = window.setTimeout(() => {
+			comboResetTimer = undefined;
+			if (comboCount > 3) {
+				surpriseFaceUntil = performance.now() + 1200;
+				window.clearTimeout(surpriseClearTimer);
+				surpriseClearTimer = window.setTimeout(() => {
+					surpriseClearTimer = undefined;
+					render();
+				}, 1250);
+			}
+			comboCount = 0;
+			render();
+		}, 2000);
+
 		if (now - typingStartedAt <= sweatDelayMs) return;
 
 		sweat = { startedAt: sweat?.startedAt ?? now, lastPressAt: now };
@@ -1496,6 +1785,14 @@ async function startBearScene(
 
 	window.addEventListener("blur", () => resetInput());
 	if (petWindow) {
+		void petWindow.listen<{
+			bottom: boolean;
+			left: boolean;
+			right: boolean;
+		}>("pet-edge", () => {
+			checkBottomEdge();
+		});
+
 		void petWindow.listen<boolean>("pet-input-enabled", ({ payload }) => {
 			if (inputEnabled === payload) return;
 			inputEnabled = payload;
@@ -1505,8 +1802,11 @@ async function startBearScene(
 		void petWindow.listen<PetPreferences>(
 			"pet-preferences",
 			({ payload }) => {
+				petPrefs = payload;
 				setSceneOpacity(payload.opacity);
 				applyDirection(payload);
+				checkBottomEdge();
+
 				if (workstation.devicesFacePet !== payload.devicesFacePet) {
 					workstation.devicesFacePet = payload.devicesFacePet;
 					finishKeyTap(false);
@@ -1544,6 +1844,14 @@ async function startBearScene(
 					if (key) hold(source, key, true);
 				}
 			}
+		});
+		void petWindow.listen<{ x: number; y: number }>("tauri://move", () => {
+			checkBottomEdge();
+			if (currentEdge !== "bottom") render();
+		});
+		void petWindow.listen(`${petWindow.label}-moved`, () => {
+			checkBottomEdge();
+			scheduleMotion();
 		});
 		void petWindow.listen("pet-exit", () => {
 			if (exitStartedAt !== null) return;

@@ -1,6 +1,6 @@
 <div align="center">
-  <img src="src-tauri/icons/icon.png" alt="BUBU_YIER 一二和布布" width="88" height="88" />
-  <h1>BUBU_YIER · 一二和布布</h1>
+  <img src="src-tauri/icons/icon.png" alt="BUBU-YIER 一二和布布" width="88" height="88" />
+  <h1>BUBU-YIER · 一二和布布</h1>
   <p>
     <strong>輕量透明置頂的「一二和布布」桌面敲鍵盤寵物</strong><br />
     <sub>Rust + Tauri v2 + TypeScript Canvas 2D 打造 · 雙角色交接換班 · 3D 透視按鍵投影 · 揉頭爆汗互動 · 9 種生態待機彩蛋</sub>
@@ -159,7 +159,7 @@
 </table>
 
 > [!NOTE]
-> **本機隱私與設定檔儲存**：其他視窗取得焦點時，所有鍵盤與滑鼠輸入仍由前景應用程式正常接收，桌寵僅在本機記憶體中使用動作事件驅動畫面動畫，不記錄也不上傳任何輸入內容。所有偏好設定與視窗座標自動儲存在 Windows `%APPDATA%\local.BUBU_YIER.app\desktop.json` 或 macOS `~/Library/Application Support/local.BUBU_YIER.desktop/desktop.json`。
+> **本機隱私與設定檔儲存**：其他視窗取得焦點時，所有鍵盤與滑鼠輸入仍由前景應用程式正常接收，桌寵僅在本機記憶體中使用動作事件驅動畫面動畫，不記錄也不上傳任何輸入內容。所有偏好設定與視窗座標自動儲存在 Windows `%APPDATA%\local.BUBU-YIER.app\desktop.json` 或 macOS `~/Library/Application Support/local.BUBU-YIER.desktop/desktop.json`。
 
 ---
 
@@ -191,16 +191,16 @@ npm run tauri:build
 建置完成後，會在以下路徑產生 macOS 應用程式套件與 DMG 安裝映像檔：
 
 ```text
-src-tauri/target/release/bundle/macos/BUBU_YIER.app
+src-tauri/target/release/bundle/macos/BUBU-YIER.app
 src-tauri/target/release/bundle/dmg/YIERBUBU_<版本>_<架構>.dmg
 ```
 
 其中 `<架構>` 在 Apple Silicon 上為 `aarch64`，在 Intel Mac 上為 `x64`。
 
-- 將 `BUBU_YIER.app` 拖入「應用程式」資料夾即可使用。
-- 首次開啟背景全域鍵鼠同步時，請從選單列或右鍵點擊桌寵開啟「設定…」，在「全域鍵鼠同步」中點擊「請求授權」，並在系統設定的 **隱私權與安全性 → 輸入監控** 中允許 `BUBU_YIER`（如系統提示請重新開啟應用程式）。
+- 將 `BUBU-YIER.app` 拖入「應用程式」資料夾即可使用。
+- 首次開啟背景全域鍵鼠同步時，請從選單列或右鍵點擊桌寵開啟「設定…」，在「全域鍵鼠同步」中點擊「請求授權」，並在系統設定的 **隱私權與安全性 → 輸入監控** 中允許 `BUBU-YIER`（如系統提示請重新開啟應用程式）。
 - 本機建置使用臨時（ad-hoc）簽章且未經 Apple 公證，適合在本機使用；直接發佈給其他 Mac 會被 Gatekeeper 阻擋。
-- 臨時簽章下，每次重新建置或升級後「輸入監控」授權都會失效：請在系統設定中移除舊的 `BUBU_YIER` 項目後重新授權，或執行 `tccutil reset ListenEvent local.BUBU_YIER.desktop`。
+- 臨時簽章下，每次重新建置或升級後「輸入監控」授權都會失效：請在系統設定中移除舊的 `BUBU-YIER` 項目後重新授權，或執行 `tccutil reset ListenEvent local.BUBU-YIER.desktop`。
 
 ### 打包 Windows 標準安裝程式
 
@@ -220,7 +220,7 @@ src-tauri/target/release/bundle/nsis/YIERBUBU_<版本>_x64-setup.exe
 <br />
 
 - 安裝檔會將程式安裝至獨立目錄，自動建立捷徑，並在 Windows「已安裝的應用程式」中註冊標準解除安裝項目。
-- 後續版本升級只需更新版本號並重新執行 `npm run tauri:build`，直接執行新版安裝程式即可**覆蓋升級並完整保留使用者設定**（`%APPDATA%\local.BUBU_YIER.app\desktop.json`）。
+- 後續版本升級只需更新版本號並重新執行 `npm run tauri:build`，直接執行新版安裝程式即可**覆蓋升級並完整保留使用者設定**（`%APPDATA%\local.BUBU-YIER.app\desktop.json`）。
 - 如需驗證前端 TypeScript 與 Vite 建置產物，可單獨執行 `npm run build`。
 
 </details>

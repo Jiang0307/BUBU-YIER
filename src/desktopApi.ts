@@ -21,6 +21,14 @@ export interface PetPreferences {
 	alwaysOnTop: boolean;
 	keyProjection: boolean;
 	devicesFacePet: boolean;
+	// ===== 新增進階互動設定 =====
+	tomatoEnabled: boolean;
+	tomatoInterval: number; // 分鐘
+	idleEnabled: boolean;
+	idleInterval: number; // 分鐘
+	musicDance: boolean;
+	edgePeek: boolean;
+	comboCounter: boolean;
 }
 
 export type PreferenceChange =

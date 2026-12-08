@@ -1,6 +1,6 @@
 #![cfg_attr(not(debug_assertions), windows_subsystem = "windows")]
 
-use tauri::Manager;
+use tauri::{Emitter, EventTarget, Manager};
 
 mod desktop;
 #[cfg(target_os = "macos")]
@@ -60,7 +60,28 @@ fn main() {
             if window.label() == "main" || window.label() == "main2" {
                 match event {
                     tauri::WindowEvent::Moved(position) => {
-                        desktop::remember_position(window.app_handle(), window.label(), *position);
+                        let label = window.label().to_string();
+                        
+                        // 1. 強制限制在工作列上方，並取得精準的邊緣探頭訊號
+                        let edge_state = if let Some(wv_window) = window.app_handle().get_webview_window(&label) {
+                            desktop::enforce_bounds(&wv_window, *position)
+                        } else {
+                            desktop::EdgeState::default()
+                        };
+                        
+                        // 2. 記憶最後位置
+                        desktop::remember_position(window.app_handle(), &label, *position);
+                        
+                        // 3. 廣播邊緣訊號給對應的桌寵，讓他探頭
+                        let _ = window.app_handle().emit_to(EventTarget::window(&label), "pet-edge", edge_state);
+
+                        // 4. 廣播座標，做為日後「貼貼感應」的基準
+                        #[derive(Clone, serde::Serialize)]
+                        struct PosPayload { x: i32, y: i32 }
+                        let payload = PosPayload { x: position.x, y: position.y };
+                        
+                        let _ = window.app_handle().emit_to(EventTarget::window("main"), &format!("{}-moved", label), payload.clone());
+                        let _ = window.app_handle().emit_to(EventTarget::window("main2"), &format!("{}-moved", label), payload);
                     }
                     tauri::WindowEvent::CloseRequested { .. } => window.app_handle().exit(0),
                     _ => {}
@@ -81,8 +102,10 @@ fn main() {
         })
         .build(tauri::generate_context!())
         .expect("failed to build BUBU_YIER");
+    
     #[cfg(target_os = "macos")]
     let app = desktop::with_launch_policy(app);
+    
     app.run(|app, event| {
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Reopen {

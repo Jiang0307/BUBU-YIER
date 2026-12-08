@@ -1,8 +1,8 @@
 {
 	"$schema": "https://schema.tauri.app/config/2",
-	"productName": "BUBU_YIER",
+	"productName": "BUBU-YIER",
 	"version": "0.1.0",
-	"identifier": "local.bubu_yier.app",
+	"identifier": "local.BUBU-YIER.app",
 	"build": {
 		"beforeDevCommand": "npm run dev",
 		"devUrl": "http://127.0.0.1:1420",
@@ -88,7 +88,7 @@
 	},
 	"bundle": {
 		"active": true,
-		"publisher": "BUBU_YIER",
+		"publisher": "BUBU-YIER",
 		"shortDescription": "一二和布布桌面寵物",
 		"icon": ["icons/icon.png", "icons/icon.ico"],
 		"windows": {
