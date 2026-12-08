@@ -1,9 +1,20 @@
+import { resolve } from 'node:path';
 import { defineConfig } from 'vite';
 
+// 前端原始碼都放在 code/；打包輸出仍是專案根目錄的 dist/（Tauri 的 frontendDist 指向它）。
+const codeDir = resolve(__dirname, 'code');
+
 export default defineConfig({
+  root: codeDir,
   build: {
+    outDir: resolve(__dirname, 'dist'),
+    emptyOutDir: true,
     rollupOptions: {
-      input: ['index.html', 'settings.html', 'pet-menu.html'],
+      input: [
+        resolve(codeDir, 'index.html'),
+        resolve(codeDir, 'settings.html'),
+        resolve(codeDir, 'pet-menu.html'),
+      ],
     },
   },
   server: {

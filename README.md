@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="src-tauri/icons/icon.png" alt="BUBU-YIER 一二和布布" width="88" height="88" />
+  <img src="code/src-tauri/icons/icon.png" alt="BUBU-YIER 一二和布布" width="88" height="88" />
   <h1>BUBU-YIER · 一二和布布</h1>
   <p>
     <strong>輕量透明置頂的「一二和布布」桌面敲鍵盤寵物</strong><br />
@@ -94,6 +94,9 @@
 - **✨ 3D 透視按鍵投影（預設關閉）**：開啟後敲擊鍵帽會沿原透視向上放大並伴隨立體光柱淡出——**一二**為鍵帽同款粉光，**布布**為清爽白光。
 - **🫶 療癒揉頭、捏臉 & 自由拖曳**：左鍵按住頭頂移動即可揉頭（腦袋隨方向軟彈搖擺並瞇眼享受），按住左側臉頰可觸發對方伸爪捏臉互動，拖曳身體或鍵盤自由擺放視窗位置，輕點鍵帽也能直接敲鍵。
 - **🐟 9 種生態待機彩蛋 + 儀式感進出場合**：涵蓋喝熱茶、喝珍珠奶茶、伸懶腰、吹口哨、一二補妝、布布挖鼻屎、辦公椅摸魚、把風滑手機、深夜趴桌打瞌睡，以及開機「冒出」與結束「踹桌下班」專屬演出。
+- **🎵 音樂節拍律動**：偵測系統正在播放的音樂（Windows），桌寵會隨節拍左右搖頭、冒出音符，偶爾還會跟著吹口哨；靈敏度可在設定中調整。
+- **💞 貼貼感應**：把兩隻拖到彼此旁邊，牠們會面對面、換成開心的笑眼並冒出愛心，偶爾還會親親；感應距離與開關可在設定中調整。
+- **🚪 角色切換與下班方式**：只顯示單一角色時，另一隻會走出畫面下班、上班的那隻則走進來坐上椅子；下班方式可選「蹬桌」或「走路」。
 - **🪶 輕量原生體驗 & 無障礙支援**：透明無邊框、不佔工作列、多螢幕位置記憶、防越界縮放，並自動遵循系統 `prefers-reduced-motion` 減少動態效果設定。
 
 ---
@@ -191,8 +194,8 @@ npm run tauri:build
 建置完成後，會在以下路徑產生 macOS 應用程式套件與 DMG 安裝映像檔：
 
 ```text
-src-tauri/target/release/bundle/macos/BUBU-YIER.app
-src-tauri/target/release/bundle/dmg/YIERBUBU_<版本>_<架構>.dmg
+code/src-tauri/target/release/bundle/macos/BUBU-YIER.app
+code/src-tauri/target/release/bundle/dmg/YIERBUBU_<版本>_<架構>.dmg
 ```
 
 其中 `<架構>` 在 Apple Silicon 上為 `aarch64`，在 Intel Mac 上為 `x64`。
@@ -208,10 +211,16 @@ src-tauri/target/release/bundle/dmg/YIERBUBU_<版本>_<架構>.dmg
 npm run tauri:build
 ```
 
-建置完成後，會在以下路徑產生標準 **NSIS 安裝檔**：
+請在專案根目錄（`package.json` 所在的資料夾）執行。建置完成後，會自動把最新的 **NSIS 安裝檔** 複製到專案根目錄：
 
 ```text
-src-tauri/target/release/bundle/nsis/YIERBUBU_<版本>_x64-setup.exe
+BUBU-YIER-setup.exe
+```
+
+原始產物（檔名含版本與架構）仍保留在：
+
+```text
+code/src-tauri/target/release/bundle/nsis/
 ```
 
 <details>
@@ -224,6 +233,29 @@ src-tauri/target/release/bundle/nsis/YIERBUBU_<版本>_x64-setup.exe
 - 如需驗證前端 TypeScript 與 Vite 建置產物，可單獨執行 `npm run build`。
 
 </details>
+
+---
+
+## 🗂️ 專案結構
+
+```text
+BUBU-YIER/
+├─ code/
+│  ├─ src/            前端（TypeScript + Canvas）
+│  │  ├─ scene/       場景繪圖（小熊、鍵盤、滑鼠、椅子）
+│  │  ├─ idle/        待機動作（釣魚、補妝、伸懶腰、吹口哨、摳鼻子）
+│  │  ├─ transitions/ 進場、下班、角色切換動畫
+│  │  ├─ effects/     愛心、音符等粒子效果
+│  │  ├─ interaction/ 揉頭、捏臉等互動
+│  │  ├─ settings/    設定視窗
+│  │  └─ menu/        右鍵選單
+│  ├─ src-tauri/      Rust 後端（視窗、拖曳、貼貼感應、音樂節拍偵測、系統匣）
+│  ├─ scripts/        打包後處理腳本
+│  └─ *.html          三個視窗的入口頁
+├─ docs/              README 用的展示圖
+├─ dist/              前端打包輸出（自動產生）
+└─ package.json       npm 指令（需在此資料夾執行）
+```
 
 ---
 

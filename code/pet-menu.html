@@ -1,0 +1,37 @@
+<!doctype html>
+
+<html lang="zh-TW">
+	<head>
+		<meta charset="utf-8" />
+
+		<meta name="viewport" content="width=device-width, initial-scale=1" />
+
+		<title>桌寵快捷選單</title>
+
+		<script type="module" src="/src/menu/petMenu.ts"></script>
+	</head>
+
+	<body>
+		<div role="menu" aria-label="桌寵快捷選單">
+			<button role="menuitem" data-action="settings">設定…</button>
+
+			<hr />
+
+			<button role="menuitem" data-action="hide">隱藏桌寵</button>
+
+			<button role="menuitem" data-action="pause" id="pause">
+				暫停鍵鼠回應
+			</button>
+
+			<button role="menuitem" data-action="enablePassThrough">
+				開啟滑鼠穿透
+			</button>
+
+			<button role="menuitem" data-action="reset">重設位置</button>
+
+			<hr />
+
+			<button role="menuitem" data-action="quit">結束</button>
+		</div>
+	</body>
+</html>
