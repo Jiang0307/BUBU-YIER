@@ -40,6 +40,7 @@ fn primary_button_down() -> bool {
 }
 
 /// 拖曳時的位置限制：角色最底端不能超過工作列上緣；左右至少保留一部分在工作區內，避免視窗消失。
+/// 限制的範圍是游標目前所在螢幕的工作區，所以可以拖到旁邊的螢幕。
 #[cfg(windows)]
 fn clamp_drag_position(
     window: &WebviewWindow,
@@ -47,7 +48,14 @@ fn clamp_drag_position(
     y: i32,
     size: tauri::PhysicalSize<u32>,
 ) -> (i32, i32) {
-    let Ok(Some(monitor)) = window.current_monitor() else {
+    // 以「游標所在的螢幕」為準，而不是視窗目前所在的螢幕：
+    // 視窗橫跨兩個螢幕時（尤其是兩個螢幕上下錯位），current_monitor 會一直停在原本那一個，
+    // 視窗就被卡在螢幕邊緣過不去。
+    let cursor_monitor = window
+        .cursor_position()
+        .ok()
+        .and_then(|cursor| window.monitor_from_point(cursor.x, cursor.y).ok().flatten());
+    let Some(monitor) = cursor_monitor.or_else(|| window.current_monitor().ok().flatten()) else {
         return (x, y);
     };
     let area = monitor.work_area();
